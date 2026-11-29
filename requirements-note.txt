@@ -1,0 +1,2 @@
+Runtime dependencies are managed by RepoForge-AI-Backend/backend/requirements.txt.
+This source snapshot is not independently packaged yet.
