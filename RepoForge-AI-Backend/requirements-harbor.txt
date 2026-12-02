@@ -1,0 +1,2 @@
+# Harbor evaluation framework (required for NOP / Oracle runs)
+harbor==0.25.*
