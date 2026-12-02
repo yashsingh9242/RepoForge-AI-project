@@ -58,9 +58,14 @@ export default function DatasetsPage() {
         title="Datasets"
         description="Browse curated image collections and inspect their associated benchmark questions."
         action={
-          <Link className="button button-secondary" to="/evaluations">
-            <Icon name="play" size={14} /> Run evaluation
-          </Link>
+          <>
+            <Link className="button button-secondary" to="/tasks">
+              <Icon name="task" size={14} /> Build tasks
+            </Link>
+            <Link className="button button-primary" to="/evaluations">
+              <Icon name="play" size={14} /> Run evaluation
+            </Link>
+          </>
         }
       />
       {error && <ErrorState message={error} onRetry={load} />}

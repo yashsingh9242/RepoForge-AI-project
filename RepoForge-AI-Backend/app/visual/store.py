@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import threading
 import uuid
@@ -82,7 +83,7 @@ class Store:
 
     # ---- writes
     def ensure_dataset(self, category: str) -> dict:
-        slug = "".join(ch if ch.isalnum() else "-" for ch in category.lower()).strip("-")
+        slug = re.sub(r"-+", "-", "".join(ch if ch.isalnum() else "-" for ch in category.lower())).strip("-") or "custom"
         ds_id = f"ds-{slug}"
         row = self.one("SELECT * FROM datasets WHERE id=?", (ds_id,))
         if row:
@@ -96,10 +97,11 @@ class Store:
 
     def add_image(self, name, category, prompt, file, dataset_id, scene, source="procedural") -> dict:
         iid = new_id("img")
+        scene_json = json.dumps(scene) if scene is not None else None
         with self.tx() as c:
             c.execute(
                 "INSERT INTO images(id,name,category,prompt,file,dataset_id,scene,source,created_at) VALUES(?,?,?,?,?,?,?,?,?)",
-                (iid, name, category, prompt, file, dataset_id, json.dumps(scene), source, now()),
+                (iid, name, category, prompt, file, dataset_id, scene_json, source, now()),
             )
         return self.one("SELECT * FROM images WHERE id=?", (iid,))
 

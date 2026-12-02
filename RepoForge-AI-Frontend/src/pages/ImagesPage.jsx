@@ -5,6 +5,13 @@ import { Button, EmptyState, ErrorState, formatDate, LoadingState, Modal, PageHe
 
 const categories = ["Animals", "Everyday objects", "Landscapes", "Nature", "Food", "Architecture"];
 
+const promptPresets = [
+  { label: "Coastal shapes", category: "Landscapes", prompt: "A sunny coastal horizon with bold geometric landmarks and bright sky tones" },
+  { label: "Geometric animals", category: "Animals", prompt: "Stylized wildlife silhouettes arranged across a warm sunlit meadow" },
+  { label: "Forest objects", category: "Nature", prompt: "Natural woodland clearing with distinct colored markers and clear spacing" },
+  { label: "Color blocks", category: "Architecture", prompt: "Minimalist architectural courtyard featuring primary colored geometric forms" },
+];
+
 export default function ImagesPage() {
   const [images, setImages] = useState([]);
   const [category, setCategory] = useState("Landscapes");
@@ -30,6 +37,12 @@ export default function ImagesPage() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  const applyPreset = (preset) => {
+    setCategory(preset.category);
+    setPrompt(preset.prompt);
+    setError("");
+  };
 
   const generate = async (event) => {
     event.preventDefault();
@@ -78,7 +91,10 @@ export default function ImagesPage() {
               </select>
             </div>
             <div>
-              <label className="field-label" htmlFor="image-prompt">Generation prompt</label>
+              <div className="field-label-row">
+                <label className="field-label" htmlFor="image-prompt">Generation prompt</label>
+                <span className="char-counter">{prompt.length}/500</span>
+              </div>
               <textarea
                 id="image-prompt"
                 className="text-control"
@@ -89,6 +105,19 @@ export default function ImagesPage() {
                 maxLength={500}
                 required
               />
+              <div className="prompt-presets" aria-label="Quick prompt presets">
+                <span className="prompt-presets-label">Presets:</span>
+                {promptPresets.map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    className="prompt-preset-chip"
+                    onClick={() => applyPreset(preset)}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
             </div>
             <div className="form-bottom-row">
               <label className="quantity-field">

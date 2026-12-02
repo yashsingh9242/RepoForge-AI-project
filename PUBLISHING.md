@@ -1,19 +1,12 @@
-<<<<<<< HEAD
-# Publish RepoForge-AI-Frontend to GitHub
+# Publishing RepoForge AI to GitHub
 
-This folder is a standalone local Git repository. Create an empty GitHub repository named **RepoForge-AI-Frontend**, then run:
-
-```bash
-git remote add origin https://github.com/YOUR-USERNAME/RepoForge-AI-Frontend.git
-=======
-# Publish RepoForge-AI-AI-Engine to GitHub
-
-This folder is a standalone local Git repository. Create an empty GitHub repository named **RepoForge-AI-AI-Engine**, then run:
+Push the unified repository (`RepoForge-AI-Frontend`, `RepoForge-AI-Backend`, and `AI-Integration`) from the project root:
 
 ```bash
-git remote add origin https://github.com/YOUR-USERNAME/RepoForge-AI-AI-Engine.git
->>>>>>> 7854532d730c47e697e1baa30ab067baa5b01d22
+git status
+git add .
+git commit -m "Fix integration, upgrade UI, and prepare hackathon submission"
 git push -u origin main
 ```
 
-Replace YOUR-USERNAME with your GitHub username. Do not upload real .env files or secrets.
+Do not commit real `.env` files, API keys, or local `.venv` / `node_modules` directories. Template `.env.example` and `.env.development` files contain only safe local defaults.

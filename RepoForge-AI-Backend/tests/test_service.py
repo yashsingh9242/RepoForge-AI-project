@@ -84,3 +84,12 @@ def test_seed_demo_is_idempotent(svc):
     n = svc.dashboard()["metrics"]["totalImages"]
     svc.seed_demo()
     assert n == 10 and svc.dashboard()["metrics"]["totalImages"] == 10
+
+
+def test_non_procedural_image_without_key_raises_service_error(svc):
+    ds = svc.store.ensure_dataset("Custom")
+    img = svc.store.add_image("Custom 1", "Custom", "a photo", "missing.png", ds["id"], None, "openai")
+    with pytest.raises(ServiceError) as exc:
+        svc.generate_tasks(None, [img["id"]], ["Object Counting"])
+    assert exc.value.status == 400
+    assert "OPENAI_API_KEY" in exc.value.message

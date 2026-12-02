@@ -53,6 +53,25 @@ export default function ReportsPage() {
     `${item.model || ""} ${item.datasetName || ""} ${item.taskType || ""} ${item.sampleQuestion || ""}`.toLowerCase().includes(search.toLowerCase()),
   ), [results, search]);
 
+  // Aggregate per evaluation run so model comparison bars are not duplicated per task type
+  const modelComparisons = useMemo(() => {
+    const map = new Map();
+    for (const item of results) {
+      const key = item.evaluationId || item.id;
+      const group = map.get(key) || {
+        label: `${item.model} · ${item.datasetName}`,
+        correct: 0,
+        total: 0,
+      };
+      group.correct += Number(item.correct) || 0;
+      group.total += Number(item.total) || 0;
+      map.set(key, group);
+    }
+    return Array.from(map.values())
+      .map((g) => ({ label: g.label, accuracy: g.total ? Math.round((g.correct / g.total) * 1000) / 10 : 0 }))
+      .slice(0, 7);
+  }, [results]);
+
   const categoryMap = results.reduce((map, item) => {
     const type = item.taskType || "Other";
     const group = map[type] || { correct: 0, total: 0 };
@@ -124,21 +143,26 @@ export default function ReportsPage() {
 
           <div className="analytics-chart-grid">
             <Panel title="Model comparison" subtitle="Accuracy by model and dataset" className="chart-panel">
-              {results.length ? (
+              {modelComparisons.length ? (
                 <div className="chart-wrap chart-wrap-tall">
                   <Bar
                     data={{
-                      labels: results.slice(0, 7).map((item) => `${item.model} · ${item.datasetName}`),
-                      datasets: [{ data: results.slice(0, 7).map((item) => item.accuracy), backgroundColor: "#18181b", borderRadius: 5, maxBarThickness: 26 }],
+                      labels: modelComparisons.map((item) => item.label),
+                      datasets: [{
+                        data: modelComparisons.map((item) => item.accuracy),
+                        backgroundColor: modelComparisons.map((_, index) => ["#4f46e5", "#059669", "#2563eb", "#7c3aed", "#d97706"][index % 5]),
+                        borderRadius: 6,
+                        maxBarThickness: 26,
+                      }],
                     }}
                     options={{
                       responsive: true,
                       maintainAspectRatio: false,
                       indexAxis: "y",
-                      plugins: { legend: { display: false }, tooltip: { backgroundColor: "#18181b", callbacks: { label: (context) => `${context.raw}% accuracy` } } },
+                      plugins: { legend: { display: false }, tooltip: { backgroundColor: "#0f172a", callbacks: { label: (context) => `${context.raw}% accuracy` } } },
                       scales: {
-                        x: { min: 0, max: 100, grid: { color: "#efede7" }, ticks: { callback: (value) => `${value}%`, color: "#71717a" } },
-                        y: { grid: { display: false }, ticks: { color: "#3f3f46", font: { size: 11 } } },
+                        x: { min: 0, max: 100, grid: { color: "#f1f5f9" }, ticks: { callback: (value) => `${value}%`, color: "#64748b" } },
+                        y: { grid: { display: false }, ticks: { color: "#334155", font: { size: 11 } } },
                       },
                     }}
                   />
@@ -153,7 +177,7 @@ export default function ReportsPage() {
                     <Doughnut
                       data={{
                         labels: ["Correct", "Incorrect"],
-                        datasets: [{ data: [correct, incorrect], backgroundColor: ["#0f766e", "#dc2626"], borderWidth: 0, hoverOffset: 4 }],
+                        datasets: [{ data: [correct, incorrect], backgroundColor: ["#059669", "#dc2626"], borderWidth: 0, hoverOffset: 4 }],
                       }}
                       options={{ responsive: true, maintainAspectRatio: false, cutout: "76%", plugins: { legend: { display: false } } }}
                     />
@@ -183,7 +207,12 @@ export default function ReportsPage() {
                         <span>{value.total} answers</span>
                       </div>
                       <strong>{pct}%</strong>
-                      <div className="progress-track"><span style={{ width: `${pct}%` }} /></div>
+                      <div className="progress-track">
+                        <span style={{
+                          width: `${pct}%`,
+                          background: pct >= 80 ? "#059669" : pct >= 50 ? "#d97706" : "#dc2626",
+                        }} />
+                      </div>
                     </div>
                   );
                 })}

@@ -59,7 +59,7 @@ export default function TasksPage() {
     setNotice("");
     try {
       const result = await api.generateTasks({
-        imageIds: sourceImages,
+        imageIds: sourceType === "image" ? sourceImages : (sourceImages.length ? sourceImages : undefined),
         datasetId: sourceType === "dataset" ? sourceId : undefined,
         taskTypes: selectedTypes,
       });
@@ -76,6 +76,8 @@ export default function TasksPage() {
   const toggleType = (type) => setSelectedTypes((current) =>
     current.includes(type) ? current.filter((item) => item !== type) : [...current, type],
   );
+
+  const selectAllTypes = () => setSelectedTypes(selectedTypes.length === taskTypes.length ? ["Object Counting"] : [...taskTypes]);
 
   return (
     <>
@@ -122,7 +124,12 @@ export default function TasksPage() {
                 {!images.length && sourceType === "image" && <p className="field-hint">Generate images before creating tasks.</p>}
               </div>
 
-              <span className="field-label task-types-label">Task types</span>
+              <div className="field-label-row task-types-label">
+                <span className="field-label">Task types</span>
+                <button type="button" className="text-button" onClick={selectAllTypes}>
+                  {selectedTypes.length === taskTypes.length ? "Reset selection" : "Select all 5 types"}
+                </button>
+              </div>
               <div className="task-type-options">
                 {taskTypes.map((type) => (
                   <label className={`task-type-option ${selectedTypes.includes(type) ? "task-type-selected" : ""}`} key={type}>
@@ -169,6 +176,7 @@ export default function TasksPage() {
                         <div className="visual-task-heading">
                           <span className="task-type-tag">{task.type}</span>
                           <StatusBadge status={task.status || "ready"} />
+                          {task.verification && <span className="verification-chip">{task.verification}</span>}
                         </div>
                         <Link to={`/tasks/${encodeURIComponent(task.id)}`} className="visual-task-title-link">
                           {task.question}
@@ -178,6 +186,9 @@ export default function TasksPage() {
                           <code className="visual-task-answer">{task.answer}</code>
                         </p>
                       </div>
+                      <Link to={`/tasks/${encodeURIComponent(task.id)}`} className="button button-secondary button-small">
+                        Inspect
+                      </Link>
                     </article>
                   );
                 })}

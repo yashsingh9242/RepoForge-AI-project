@@ -165,13 +165,15 @@ class VisualService:
 
         created = []
         for img in images:
+            scene = json.loads(img["scene"]) if img["scene"] else None
             for t in types:
-                if img["scene"]:
-                    scene = json.loads(img["scene"])
+                if scene:
                     n_existing = self.store.one("SELECT COUNT(*) AS n FROM tasks WHERE image_id=? AND type=?", (img["id"], t))["n"]
                     qa = S.make_qa(scene, t, random.Random(S.seed_from(img["id"], t, n_existing)))
                     row = self.store.add_task(img["id"], img["dataset_id"], t, qa["question"], qa["answer"], qa["meta"]["kind"], "exact")
                 else:
+                    if not config.OPENAI_API_KEY:
+                        raise ServiceError("OPENAI_API_KEY is required to generate tasks for non-procedural images.", 400)
                     q, a = self._openai_task(self.media_dir / img["file"], t)
                     row = self.store.add_task(img["id"], img["dataset_id"], t, q, a, None, "model-derived")
                 created.append(task_out(row))

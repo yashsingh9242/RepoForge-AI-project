@@ -6,7 +6,7 @@ import {
 import { Link } from "react-router-dom";
 import { api, getErrorMessage } from "../api/client";
 import Icon from "../../components/Icon";
-import { ErrorState, formatDate, LoadingState, PageHeading, Panel } from "../../components/UI";
+import { EmptyState, ErrorState, formatDate, LoadingState, PageHeading, Panel } from "../../components/UI";
 
 ChartJS.register(BarElement, CategoryScale, Filler, LinearScale, LineElement, PointElement, Tooltip);
 
@@ -15,11 +15,11 @@ const chartOptions = {
   maintainAspectRatio: false,
   plugins: {
     legend: { display: false },
-    tooltip: { backgroundColor: "#18181b", titleColor: "#fafafa", bodyColor: "#e4e4e7", padding: 10, cornerRadius: 8 },
+    tooltip: { backgroundColor: "#0f172a", titleColor: "#f8fafc", bodyColor: "#e2e8f0", padding: 10, cornerRadius: 8 },
   },
   scales: {
-    x: { grid: { display: false }, border: { display: false }, ticks: { color: "#71717a", font: { size: 11 } } },
-    y: { beginAtZero: true, border: { display: false }, grid: { color: "#efede7" }, ticks: { color: "#71717a", font: { size: 11 }, precision: 0 } },
+    x: { grid: { display: false }, border: { display: false }, ticks: { color: "#64748b", font: { size: 11 } } },
+    y: { beginAtZero: true, border: { display: false }, grid: { color: "#f1f5f9" }, ticks: { color: "#64748b", font: { size: 11 }, precision: 0 } },
   },
 };
 
@@ -28,6 +28,14 @@ const metrics = [
   { key: "totalTasks", title: "Visual tasks", icon: "task", tone: "violet", note: "Verifiable reference answers" },
   { key: "totalDatasets", title: "Datasets", icon: "dataset", tone: "green", note: "Curated image collections" },
   { key: "modelsEvaluated", title: "Models evaluated", icon: "sparkles", tone: "amber", note: "Benchmarked vision models" },
+];
+
+const pipelineStages = [
+  { step: "01", title: "Image Studio", note: "Synthesize scenes", to: "/images", icon: "image" },
+  { step: "02", title: "Task Builder", note: "Create VQA ground truth", to: "/tasks", icon: "task" },
+  { step: "03", title: "Datasets", note: "Inspect collections", to: "/datasets", icon: "dataset" },
+  { step: "04", title: "Evaluations", note: "Benchmark models", to: "/evaluations", icon: "sparkles" },
+  { step: "05", title: "Analytics", note: "Export CSV reports", to: "/results", icon: "chart" },
 ];
 
 export default function DashboardPage() {
@@ -49,6 +57,8 @@ export default function DashboardPage() {
 
   useEffect(() => { load(); }, [load]);
 
+  const hasCategoryData = Boolean(data?.categoryPerformance?.length);
+
   return (
     <>
       <PageHeading
@@ -56,16 +66,21 @@ export default function DashboardPage() {
         title="Visual Task Factory"
         description="Generate deterministic visual benchmarks and measure how multimodal models perform."
         action={
-          <Link className="button button-primary" to="/images">
-            <Icon name="plus" size={16} /> Generate images
-          </Link>
+          <>
+            <button type="button" className="button button-secondary" onClick={load} disabled={loading}>
+              Refresh
+            </button>
+            <Link className="button button-primary" to="/images">
+              <Icon name="plus" size={16} /> Generate images
+            </Link>
+          </>
         }
       />
       {loading ? <LoadingState label="Loading workspace overview…" /> : error ? <ErrorState message={error} onRetry={load} /> : (
         <>
           <div className="metric-grid">
             {metrics.map((metric) => (
-              <div className="metric-card" key={metric.key}>
+              <div className={`metric-card metric-card-${metric.tone}`} key={metric.key}>
                 <div className="metric-card-top">
                   <span className="metric-label">{metric.title}</span>
                   <div className={`metric-icon metric-${metric.tone}`}><Icon name={metric.icon} size={16} /></div>
@@ -76,13 +91,32 @@ export default function DashboardPage() {
             ))}
           </div>
 
+          <div className="pipeline-strip" aria-label="Benchmark workflow stages">
+            {pipelineStages.map((stage) => (
+              <Link key={stage.to} to={stage.to} className="pipeline-step">
+                <span className="pipeline-step-num">{stage.step}</span>
+                <div className="pipeline-step-copy">
+                  <strong>{stage.title}</strong>
+                  <small>{stage.note}</small>
+                </div>
+                <Icon name={stage.icon} size={15} className="pipeline-step-icon" />
+              </Link>
+            ))}
+          </div>
+
           <div className="dashboard-insight">
             <span className="insight-icon"><Icon name="chart" size={18} /></span>
             <div>
               <strong>{data?.accuracy ?? 0}% average model accuracy</strong>
-              <span>Aggregated across all completed visual benchmark runs</span>
+              <span>
+                {data?.metrics?.modelsEvaluated
+                  ? "Aggregated across all completed visual benchmark runs"
+                  : "Run your first evaluation to populate live model accuracy metrics"}
+              </span>
             </div>
-            <Link to="/results" className="text-link">View analytics <Icon name="arrow" size={14} /></Link>
+            <Link to={data?.metrics?.modelsEvaluated ? "/results" : "/evaluations"} className="text-link">
+              {data?.metrics?.modelsEvaluated ? "View analytics" : "Run evaluation"} <Icon name="arrow" size={14} />
+            </Link>
           </div>
 
           <div className="dashboard-charts">
@@ -95,21 +129,22 @@ export default function DashboardPage() {
                       {
                         label: "Images",
                         data: data?.generationTrend?.map((point) => point.images) || [],
-                        borderColor: "#18181b",
-                        backgroundColor: "rgba(24,24,27,0.06)",
+                        borderColor: "#4f46e5",
+                        backgroundColor: "rgba(79, 70, 229, 0.1)",
                         fill: true,
-                        tension: 0.32,
-                        pointRadius: 3,
-                        borderWidth: 2,
+                        tension: 0.35,
+                        pointRadius: 3.5,
+                        borderWidth: 2.25,
                       },
                       {
                         label: "Tasks",
                         data: data?.generationTrend?.map((point) => point.tasks) || [],
-                        borderColor: "#0f766e",
-                        backgroundColor: "transparent",
-                        tension: 0.32,
-                        pointRadius: 3,
-                        borderWidth: 2,
+                        borderColor: "#059669",
+                        backgroundColor: "rgba(5, 150, 105, 0.06)",
+                        fill: true,
+                        tension: 0.35,
+                        pointRadius: 3.5,
+                        borderWidth: 2.25,
                       },
                     ],
                   }}
@@ -117,7 +152,7 @@ export default function DashboardPage() {
                     ...chartOptions,
                     plugins: {
                       ...chartOptions.plugins,
-                      legend: { display: true, position: "bottom", labels: { usePointStyle: true, boxWidth: 7, color: "#52525b", font: { size: 11 } } },
+                      legend: { display: true, position: "bottom", labels: { usePointStyle: true, boxWidth: 7, color: "#475569", font: { size: 11 } } },
                     },
                   }}
                 />
@@ -125,27 +160,35 @@ export default function DashboardPage() {
             </Panel>
 
             <Panel title="Accuracy by category" subtitle="Average score across visual task types" className="chart-panel">
-              <div className="chart-wrap">
-                <Bar
-                  data={{
-                    labels: data?.categoryPerformance?.map((point) => point.label) || [],
-                    datasets: [{
-                      data: data?.categoryPerformance?.map((point) => point.accuracy) || [],
-                      backgroundColor: ["#18181b", "#3f3f46", "#0f766e", "#2563eb", "#b45309"],
-                      borderRadius: 5,
-                      maxBarThickness: 24,
-                    }],
-                  }}
-                  options={{
-                    ...chartOptions,
-                    indexAxis: "y",
-                    scales: {
-                      x: { ...chartOptions.scales.x, max: 100, ticks: { ...chartOptions.scales.x.ticks, callback: (v) => `${v}%` } },
-                      y: { ...chartOptions.scales.y, grid: { display: false } },
-                    },
-                  }}
+              {hasCategoryData ? (
+                <div className="chart-wrap">
+                  <Bar
+                    data={{
+                      labels: data?.categoryPerformance?.map((point) => point.label) || [],
+                      datasets: [{
+                        data: data?.categoryPerformance?.map((point) => point.accuracy) || [],
+                        backgroundColor: ["#4f46e5", "#2563eb", "#059669", "#7c3aed", "#d97706"],
+                        borderRadius: 6,
+                        maxBarThickness: 24,
+                      }],
+                    }}
+                    options={{
+                      ...chartOptions,
+                      indexAxis: "y",
+                      scales: {
+                        x: { ...chartOptions.scales.x, max: 100, ticks: { ...chartOptions.scales.x.ticks, callback: (v) => `${v}%` } },
+                        y: { ...chartOptions.scales.y, grid: { display: false } },
+                      },
+                    }}
+                  />
+                </div>
+              ) : (
+                <EmptyState
+                  title="No category scores yet"
+                  description="Run an evaluation on any dataset to measure per-category accuracy."
+                  action={<Link className="button button-secondary button-small" to="/evaluations">Start evaluation</Link>}
                 />
-              </div>
+              )}
             </Panel>
           </div>
 

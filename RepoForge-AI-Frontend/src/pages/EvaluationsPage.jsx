@@ -120,6 +120,27 @@ export default function EvaluationsPage() {
                 {starting ? <><span className="spinner spinner-small" /> Evaluating…</> : <><Icon name="play" size={14} /> Start evaluation</>}
               </Button>
             </form>
+
+            {!isDemoMode && (
+              <div className="model-readiness-row" aria-label="Configured model providers">
+                {models.map((item) => {
+                  const ready = Boolean(modelStatus[item]);
+                  return (
+                    <button
+                      key={item}
+                      type="button"
+                      className={`model-chip ${model === item ? "model-chip-selected" : ""}`}
+                      onClick={() => setModel(item)}
+                    >
+                      <span className={`model-chip-dot ${ready ? "dot-ready" : "dot-baseline"}`} />
+                      <span>{item}</span>
+                      <small>{ready ? "API" : "CV baseline"}</small>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
             {notice && <p className="success-message" role="status"><Icon name="check" size={15} />{notice}</p>}
             {(starting || currentRun) && (
               <div className="progress-card evaluation-progress-card" role="status">
@@ -154,8 +175,8 @@ export default function EvaluationsPage() {
                       labels: evaluations.slice(0, 7).map((item) => `${item.model} · ${item.datasetName || "Dataset"}`),
                       datasets: [{
                         data: evaluations.slice(0, 7).map((item) => item.accuracy),
-                        backgroundColor: evaluations.slice(0, 7).map((_, index) => ["#18181b", "#0f766e", "#2563eb", "#b45309"][index % 4]),
-                        borderRadius: 5,
+                        backgroundColor: evaluations.slice(0, 7).map((_, index) => ["#4f46e5", "#059669", "#2563eb", "#d97706"][index % 4]),
+                        borderRadius: 6,
                         maxBarThickness: 28,
                       }],
                     }}
@@ -165,11 +186,11 @@ export default function EvaluationsPage() {
                       indexAxis: "y",
                       plugins: {
                         legend: { display: false },
-                        tooltip: { backgroundColor: "#18181b", callbacks: { label: (context) => `${context.raw}% accuracy` } },
+                        tooltip: { backgroundColor: "#0f172a", callbacks: { label: (context) => `${context.raw}% accuracy` } },
                       },
                       scales: {
-                        x: { min: 0, max: 100, grid: { color: "#efede7" }, ticks: { callback: (value) => `${value}%`, color: "#71717a" } },
-                        y: { grid: { display: false }, ticks: { color: "#3f3f46", font: { size: 11 } } },
+                        x: { min: 0, max: 100, grid: { color: "#f1f5f9" }, ticks: { callback: (value) => `${value}%`, color: "#64748b" } },
+                        y: { grid: { display: false }, ticks: { color: "#334155", font: { size: 11 } } },
                       },
                     }}
                   />

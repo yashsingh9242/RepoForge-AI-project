@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import Icon from "./Icon";
-import { api, isDemoMode } from "../src/api/client";
+import { API_BASE_URL, api, isDemoMode } from "../src/api/client";
 
 const primaryNav = [
   { to: "/", label: "Overview", icon: "grid", end: true },
@@ -32,19 +32,46 @@ const pageNames = {
 export default function AppShell() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [health, setHealth] = useState(null);
+  const [connectionState, setConnectionState] = useState(isDemoMode ? "demo" : "checking");
   const location = useLocation();
   const isTaskDetail = location.pathname.startsWith("/tasks/");
   const pageName = isTaskDetail
     ? "Task Details"
     : pageNames[location.pathname] || "Visual Task Factory";
 
-  useEffect(() => {
+  const checkHealth = useCallback(() => {
+    if (isDemoMode) {
+      setConnectionState("demo");
+      return undefined;
+    }
     let active = true;
-    api.getHealth().then((data) => { if (active) setHealth(data); }).catch(() => {});
+    setConnectionState((prev) => (prev === "live" ? "live" : "checking"));
+    api.getHealth()
+      .then((data) => {
+        if (!active) return;
+        setHealth(data);
+        setConnectionState("live");
+      })
+      .catch(() => {
+        if (!active) return;
+        setConnectionState("offline");
+      });
     return () => { active = false; };
   }, []);
 
+  useEffect(() => checkHealth(), [checkHealth]);
+
   const configuredModels = health?.models ? Object.values(health.models).filter(Boolean).length : 0;
+  const backendDocsUrl = API_BASE_URL ? `${API_BASE_URL.replace(/\/api\/?$/, "")}/docs` : null;
+
+  const indicatorLabel =
+    connectionState === "demo"
+      ? "Demo sandbox"
+      : connectionState === "live"
+        ? "Backend live"
+        : connectionState === "offline"
+          ? "Backend offline"
+          : "Connecting…";
 
   return (
     <div className="app-shell">
@@ -55,13 +82,13 @@ export default function AppShell() {
         <NavLink to="/" className="brand" onClick={() => setMenuOpen(false)}>
           <span className="brand-mark"><Icon name="bolt" size={17} /></span>
           <span className="brand-copy">
-            <strong>RepoForge</strong>
+            <strong>RepoForge AI</strong>
             <small>Visual Task Factory</small>
           </span>
         </NavLink>
 
         <div className="nav-section">
-          <div className="nav-caption">BENCHMARK</div>
+          <div className="nav-caption">BENCHMARK STUDIO</div>
           <nav className="main-nav" aria-label="Main navigation">
             {primaryNav.map((item) => (
               <NavLink
@@ -98,14 +125,29 @@ export default function AppShell() {
         <div className="sidebar-bottom">
           <div className="env-card">
             <div className="env-row">
-              <span className={`env-dot ${isDemoMode ? "env-dot-demo" : "env-dot-live"}`} />
-              <strong>{isDemoMode ? "Demo Sandbox" : "API Connected"}</strong>
+              <span className={`env-dot env-dot-${connectionState}`} />
+              <strong>
+                {connectionState === "demo"
+                  ? "Demo Sandbox"
+                  : connectionState === "live"
+                    ? "FastAPI Connected"
+                    : connectionState === "offline"
+                      ? "Backend Unreachable"
+                      : "Connecting…"}
+              </strong>
             </div>
             <p>
-              {isDemoMode
+              {connectionState === "demo"
                 ? "Using local sample fixtures. Set VITE_API_BASE_URL to connect FastAPI."
-                : `Provider: ${health?.imageProvider || "procedural"} · ${configuredModels} live LLM${configuredModels === 1 ? "" : "s"}`}
+                : connectionState === "offline"
+                  ? "Start FastAPI on port 8000, then click retry to sync live data."
+                  : `Provider: ${health?.imageProvider || "procedural"} · ${configuredModels} live LLM${configuredModels === 1 ? "" : "s"}`}
             </p>
+            {connectionState === "offline" && (
+              <button type="button" className="env-retry-btn" onClick={checkHealth}>
+                Retry connection
+              </button>
+            )}
           </div>
           <div className="profile-row">
             <span className="avatar">RF</span>
@@ -130,16 +172,21 @@ export default function AppShell() {
             </div>
           </div>
           <div className="topbar-right">
-            <span className={`connection-indicator ${isDemoMode ? "connection-demo" : "connection-live"}`}>
+            {backendDocsUrl && (
+              <a className="topbar-docs-link" href={backendDocsUrl} target="_blank" rel="noreferrer">
+                API Docs <Icon name="external" size={13} />
+              </a>
+            )}
+            <span className={`connection-indicator connection-${connectionState}`}>
               <i />
-              {isDemoMode ? "Demo data" : "Backend live"}
+              {indicatorLabel}
             </span>
           </div>
         </header>
         <div className="content-area"><Outlet /></div>
         <footer className="app-footer">
-          <span>RepoForge · Visual Task Factory</span>
-          <span>Deterministic ground-truth generation &amp; model evaluation</span>
+          <span>RepoForge AI · Visual Task Factory</span>
+          <span>Deterministic ground-truth generation &amp; multimodal evaluation</span>
         </footer>
       </main>
     </div>

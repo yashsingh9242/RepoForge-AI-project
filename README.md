@@ -1,41 +1,64 @@
-<<<<<<< HEAD
-# RepoForge AI — Frontend
+# RepoForge AI — Visual Task Factory & Harbor Pipeline
 
-React 18 + Vite dashboard for RepoForge AI. Existing UI source is preserved.
+Full-stack hackathon project combining a **React 18 + Vite** dashboard, a **FastAPI** backend, and a **Visual Benchmark & Harbor AI Engine** for generating verifiable visual tasks, evaluating multimodal vision LLMs, and orchestrating repository benchmark pipelines.
 
-## Requirements
-- Node.js 18+ (recommended)
-- npm
+## Project Structure
 
-## Run locally
-```bash
+- **`RepoForge-AI-Frontend/`** — React 18 + Vite dashboard (`npm run dev` on `:5173`)
+- **`RepoForge-AI-Backend/`** — FastAPI server, SQLite persistence, visual task & Harbor pipeline (`uvicorn app.main:app` on `:8000`)
+- **`AI-Integration/`** — Standalone reference snapshot of the `app/visual/` AI & vision-LLM modules
+
+## Quick Start
+
+### Option 1: Single Unified Server (Frontend + Backend on `http://localhost:8000`)
+Build the frontend once, then start only the FastAPI backend — it serves both the React dashboard and the API on port `8000`:
+```powershell
+cd RepoForge-AI-Frontend
 npm install
-npm run dev
-```
-Open http://localhost:5173. The API base URL is configured through `VITE_API_BASE_URL`; use `.env.example` as a template.
+npm run build
 
-## Build
+cd ..\RepoForge-AI-Backend
+.\start_backend.bat   # or: uvicorn app.main:app --reload --port 8000
+```
+Open `http://localhost:8000` for the full app and `http://localhost:8000/docs` for Swagger API docs.
+
+### Option 2: One-Command Dev Launch (Hot-Reload)
+- **Windows:** run `start_dev.bat` (starts Backend on `:8000` and Vite Frontend on `:5173`)
+- **macOS / Linux:** run `sh start_dev.sh`
+
+### Option 2: Manual Setup
+
+1. **Start the Backend (`http://localhost:8000`)**
+   ```powershell
+   cd RepoForge-AI-Backend
+   python -m venv .venv
+   .\.venv\Scripts\Activate.ps1   # Linux/macOS: source .venv/bin/activate
+   pip install -r requirements.txt
+   Copy-Item .env.example .env    # optional: add OPENAI_API_KEY / ANTHROPIC_API_KEY / GEMINI_API_KEY
+   uvicorn app.main:app --reload --port 8000
+   ```
+   API docs are available at `http://localhost:8000/docs`.
+
+2. **Start the Frontend (`http://localhost:5173`)**
+   ```bash
+   cd RepoForge-AI-Frontend
+   npm install
+   npm run dev
+   ```
+   `RepoForge-AI-Frontend/.env.development` configures `VITE_API_BASE_URL=http://localhost:8000/api` so Vite connects directly to FastAPI. Clear `VITE_API_BASE_URL` to run in standalone demo mode.
+
+## Tests & Build Verification
+
 ```bash
+# Backend unit & API tests (excluding Docker daemon check when Docker isn't running)
+cd RepoForge-AI-Backend
+pytest -v -m "not docker"
+
+# Frontend production build
+cd RepoForge-AI-Frontend
 npm run build
 ```
 
-## Backend connection
-The frontend expects the FastAPI service to be available at `http://localhost:8000` by default.
-See `BACKEND_INTEGRATION.md` for the existing API integration notes.
-=======
-# RepoForge AI — AI Engine
+## AI Provider Configuration
 
-This repository isolates the existing AI and visual-evaluation engine source for review, ownership, and hackathon repository organization. It contains the actual `backend/app/visual/` modules copied from the supplied project without rewriting their implementation.
-
-## Included modules
-- `app/visual/llm.py` — provider/model configuration and LLM calls
-- `app/visual/service.py` — visual evaluation orchestration
-- `app/visual/scene.py` — procedural scene/reference logic
-- `app/visual/store.py` — visual data persistence
-
-## Important integration note
-The running FastAPI application currently imports these modules from `RepoForge-AI-Backend/backend/app/visual/`. This repository is a source snapshot for a distinct AI-engine repo, not yet an independently installable Python package. The matching modules are intentionally retained in the backend repository so the existing application keeps working unchanged. If the hackathon requires the backend to consume this repository as a Git submodule/package, that is a separate integration change and should only be made if organizers require it.
-
-## Provider configuration
-Configure keys in the backend `.env` file (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`). Do not store real secrets in this repository.
->>>>>>> 7854532d730c47e697e1baa30ab067baa5b01d22
+Set optional API keys in `RepoForge-AI-Backend/.env` (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`). Without keys, the procedural visual scene generator and classical pixel-analysis baseline run fully offline with deterministic ground-truth verification. See `BACKEND_INTEGRATION.md` for the full API contract.

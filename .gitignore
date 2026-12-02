@@ -1,13 +1,26 @@
-<<<<<<< HEAD
+# Node / Frontend
 node_modules/
 dist/
 .env
 .env.local
 .env.*.local
-=======
+
+# Python / Backend
 __pycache__/
 *.py[cod]
-.env
 .venv/
->>>>>>> 7854532d730c47e697e1baa30ab067baa5b01d22
+venv/
+.pytest_cache/
+*.db
+*.db-shm
+*.db-wal
+
+# Generated runtime workspace artifacts
+RepoForge-AI-Backend/workspace/*
+!RepoForge-AI-Backend/workspace/.gitkeep
+RepoForge-AI-Backend/generated_tasks/*
+!RepoForge-AI-Backend/generated_tasks/.gitkeep
+
+# OS
 .DS_Store
+Thumbs.db

@@ -165,13 +165,15 @@ class VisualService:
 
         created = []
         for img in images:
+            scene = json.loads(img["scene"]) if img["scene"] else None
             for t in types:
-                if img["scene"]:
-                    scene = json.loads(img["scene"])
+                if scene:
                     n_existing = self.store.one("SELECT COUNT(*) AS n FROM tasks WHERE image_id=? AND type=?", (img["id"], t))["n"]
                     qa = S.make_qa(scene, t, random.Random(S.seed_from(img["id"], t, n_existing)))
                     row = self.store.add_task(img["id"], img["dataset_id"], t, qa["question"], qa["answer"], qa["meta"]["kind"], "exact")
                 else:
+                    if not config.OPENAI_API_KEY:
+                        raise ServiceError("OPENAI_API_KEY is required to generate tasks for non-procedural images.", 400)
                     q, a = self._openai_task(self.media_dir / img["file"], t)
                     row = self.store.add_task(img["id"], img["dataset_id"], t, q, a, None, "model-derived")
                 created.append(task_out(row))
@@ -245,12 +247,14 @@ class VisualService:
 
     # ------------------------------------------------------------ results / reports
     def results(self) -> dict:
+        evaluations = self.store.q("SELECT * FROM evaluations ORDER BY created_at DESC, rowid DESC")
+        answers_by_eval: dict[str, dict[str, list[dict]]] = defaultdict(lambda: defaultdict(list))
+        for a in self.store.q("SELECT * FROM eval_answers ORDER BY id"):
+            answers_by_eval[a["evaluation_id"]][a["task_type"] or "Other"].append(a)
+
         items = []
-        for ev in self.store.q("SELECT * FROM evaluations ORDER BY created_at DESC, rowid DESC"):
-            by_type: dict[str, list[dict]] = defaultdict(list)
-            for a in self.store.q("SELECT * FROM eval_answers WHERE evaluation_id=? ORDER BY id", (ev["id"],)):
-                by_type[a["task_type"] or "Other"].append(a)
-            for t, rows in by_type.items():
+        for ev in evaluations:
+            for t, rows in answers_by_eval.get(ev["id"], {}).items():
                 c = sum(r["is_correct"] for r in rows)
                 sample = next((r for r in rows if not r["is_correct"]), rows[0])
                 items.append({
@@ -261,6 +265,11 @@ class VisualService:
                     "createdAt": ev["created_at"],
                 })
         return {"items": items}
+
+    @staticmethod
+    def _csv_cell(value: object) -> str:
+        text = "" if value is None else str(value)
+        return f"'{text}" if text.startswith(("=", "+", "-", "@", "\t", "\r")) else text
 
     def reports(self) -> dict:
         evs = self.store.q("SELECT * FROM evaluations ORDER BY created_at DESC, rowid DESC")
@@ -290,7 +299,18 @@ class VisualService:
         w = csv.writer(buf)
         w.writerow(["Evaluation", "Model", "Engine", "Dataset", "Created at", "Task type", "Question", "Expected", "Given", "Correct"])
         for r in rows:
-            w.writerow([r["eid"], r["model"], r["engine"], r["dataset_name"], r["created_at"], r["task_type"], r["question"], r["expected"], r["given"], "yes" if r["is_correct"] else "no"])
+            w.writerow([
+                self._csv_cell(r["eid"]),
+                self._csv_cell(r["model"]),
+                self._csv_cell(r["engine"]),
+                self._csv_cell(r["dataset_name"]),
+                self._csv_cell(r["created_at"]),
+                self._csv_cell(r["task_type"]),
+                self._csv_cell(r["question"]),
+                self._csv_cell(r["expected"]),
+                self._csv_cell(r["given"]),
+                "yes" if r["is_correct"] else "no",
+            ])
         return buf.getvalue(), fname
 
     # ------------------------------------------------------------ dashboard
