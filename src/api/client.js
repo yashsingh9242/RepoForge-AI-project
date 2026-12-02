@@ -18,6 +18,10 @@ const request = (demoMethod, method, path, body, config, mockArgs) => {
 };
 
 export const api = {
+  getHealth: () =>
+    isDemoMode
+      ? Promise.resolve({ status: "demo", imageProvider: "demo", models: {} })
+      : client.get("/health").then(({ data }) => data),
   getDashboard: () => request("getDashboard", "get", "/dashboard"),
   getImages: () => request("getImages", "get", "/images"),
   generateImages: (payload) => request("generateImages", "post", "/images/generate", payload),

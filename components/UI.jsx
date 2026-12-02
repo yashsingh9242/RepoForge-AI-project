@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import Icon from "./Icon";
 
 export function Button({ children, variant = "primary", className = "", ...props }) {
@@ -11,7 +12,7 @@ export function Button({ children, variant = "primary", className = "", ...props
 export function PageHeading({ eyebrow, title, description, action }) {
   return (
     <div className="page-heading">
-      <div>
+      <div className="page-heading-copy">
         {eyebrow && <p className="eyebrow">{eyebrow}</p>}
         <h1>{title}</h1>
         {description && <p className="page-description">{description}</p>}
@@ -40,7 +41,7 @@ export function Panel({ title, subtitle, action, children, className = "" }) {
 
 export function StatusBadge({ status }) {
   const value = String(status || "unknown").toLowerCase();
-  const variant = ["passed", "success", "completed", "ready"].includes(value)
+  const variant = ["passed", "success", "completed", "complete", "ready"].includes(value)
     ? "success"
     : ["failed", "error"].includes(value)
       ? "danger"
@@ -52,24 +53,54 @@ export function StatusBadge({ status }) {
 }
 
 export function LoadingState({ label = "Loading data…" }) {
-  return <div className="state-box"><span className="spinner" />{label}</div>;
+  return <div className="state-box"><span className="spinner" /><span>{label}</span></div>;
 }
 
 export function ErrorState({ message, onRetry }) {
   return (
     <div className="state-box state-error" role="alert">
       <span>{message}</span>
-      {onRetry && <button className="text-button" onClick={onRetry}>Try again</button>}
+      {onRetry && <button type="button" className="text-button" onClick={onRetry}>Try again</button>}
     </div>
   );
 }
 
-export function EmptyState({ title = "Nothing to show yet", description }) {
+export function EmptyState({ title = "Nothing to show yet", description, action }) {
   return (
     <div className="empty-state">
-      <span className="empty-icon"><Icon name="grid" size={20} /></span>
+      <span className="empty-icon"><Icon name="grid" size={18} /></span>
       <strong>{title}</strong>
       {description && <p>{description}</p>}
+      {action && <div className="empty-action">{action}</div>}
+    </div>
+  );
+}
+
+export function Modal({ open, onClose, title, subtitle, children, wide = false }) {
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
+  if (!open) return null;
+  return (
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
+      <div className={`modal-card ${wide ? "modal-card-wide" : ""}`} onClick={(event) => event.stopPropagation()}>
+        <div className="modal-head">
+          <div>
+            {title && <h3>{title}</h3>}
+            {subtitle && <p>{subtitle}</p>}
+          </div>
+          <button type="button" className="button-icon" onClick={onClose} aria-label="Close dialog">
+            <Icon name="close" size={18} />
+          </button>
+        </div>
+        <div className="modal-body">{children}</div>
+      </div>
     </div>
   );
 }

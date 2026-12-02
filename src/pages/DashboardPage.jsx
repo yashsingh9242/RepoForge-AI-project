@@ -13,18 +13,21 @@ ChartJS.register(BarElement, CategoryScale, Filler, LinearScale, LineElement, Po
 const chartOptions = {
   responsive: true,
   maintainAspectRatio: false,
-  plugins: { legend: { display: false }, tooltip: { backgroundColor: "#172033", padding: 10, cornerRadius: 8 } },
+  plugins: {
+    legend: { display: false },
+    tooltip: { backgroundColor: "#18181b", titleColor: "#fafafa", bodyColor: "#e4e4e7", padding: 10, cornerRadius: 8 },
+  },
   scales: {
-    x: { grid: { display: false }, border: { display: false }, ticks: { color: "#8a93a5", font: { size: 11 } } },
-    y: { beginAtZero: true, border: { display: false }, grid: { color: "#edf0f5" }, ticks: { color: "#8a93a5", font: { size: 11 }, precision: 0 } },
+    x: { grid: { display: false }, border: { display: false }, ticks: { color: "#71717a", font: { size: 11 } } },
+    y: { beginAtZero: true, border: { display: false }, grid: { color: "#efede7" }, ticks: { color: "#71717a", font: { size: 11 }, precision: 0 } },
   },
 };
 
 const metrics = [
   { key: "totalImages", title: "Generated images", icon: "image", tone: "blue", note: "Synthetic visual assets" },
-  { key: "totalTasks", title: "Visual tasks", icon: "task", tone: "violet", note: "Questions with reference answers" },
+  { key: "totalTasks", title: "Visual tasks", icon: "task", tone: "violet", note: "Verifiable reference answers" },
   { key: "totalDatasets", title: "Datasets", icon: "dataset", tone: "green", note: "Curated image collections" },
-  { key: "modelsEvaluated", title: "Models evaluated", icon: "sparkles", tone: "amber", note: "AI models benchmarked" },
+  { key: "modelsEvaluated", title: "Models evaluated", icon: "sparkles", tone: "amber", note: "Benchmarked vision models" },
 ];
 
 export default function DashboardPage() {
@@ -49,72 +52,127 @@ export default function DashboardPage() {
   return (
     <>
       <PageHeading
-        eyebrow="VISUAL TASK FACTORY"
-        title="Dashboard"
-        description="Generate visual benchmarks and see how AI models understand what they see."
-        action={<Link className="button button-primary" to="/images"><Icon name="plus" size={17} /> Generate images</Link>}
+        eyebrow="Overview"
+        title="Visual Task Factory"
+        description="Generate deterministic visual benchmarks and measure how multimodal models perform."
+        action={
+          <Link className="button button-primary" to="/images">
+            <Icon name="plus" size={16} /> Generate images
+          </Link>
+        }
       />
-      {loading ? <LoadingState label="Loading your dashboard…" /> : error ? <ErrorState message={error} onRetry={load} /> : (
+      {loading ? <LoadingState label="Loading workspace overview…" /> : error ? <ErrorState message={error} onRetry={load} /> : (
         <>
           <div className="metric-grid">
             {metrics.map((metric) => (
               <div className="metric-card" key={metric.key}>
-                <div className={`metric-icon metric-${metric.tone}`}><Icon name={metric.icon} size={19} /></div>
-                <span className="metric-label">{metric.title}</span>
+                <div className="metric-card-top">
+                  <span className="metric-label">{metric.title}</span>
+                  <div className={`metric-icon metric-${metric.tone}`}><Icon name={metric.icon} size={16} /></div>
+                </div>
                 <div className="metric-value">{data?.metrics?.[metric.key] ?? "—"}</div>
                 <span className="metric-note">{metric.note}</span>
               </div>
             ))}
           </div>
+
           <div className="dashboard-insight">
-            <span className="insight-icon"><Icon name="sparkles" size={19} /></span>
-            <div><strong>{data?.accuracy ?? 0}% average model accuracy</strong><span>Across completed visual evaluations</span></div>
+            <span className="insight-icon"><Icon name="chart" size={18} /></span>
+            <div>
+              <strong>{data?.accuracy ?? 0}% average model accuracy</strong>
+              <span>Aggregated across all completed visual benchmark runs</span>
+            </div>
             <Link to="/results" className="text-link">View analytics <Icon name="arrow" size={14} /></Link>
           </div>
+
           <div className="dashboard-charts">
-            <Panel title="Factory activity" subtitle="Images and tasks generated over the last 6 days" className="chart-panel">
+            <Panel title="Factory throughput" subtitle="Images and tasks created over the last 6 days" className="chart-panel">
               <div className="chart-wrap">
                 <Line
                   data={{
                     labels: data?.generationTrend?.map((point) => point.label) || [],
                     datasets: [
-                      { label: "Images", data: data?.generationTrend?.map((point) => point.images) || [], borderColor: "#635bdb", backgroundColor: "rgba(99,91,219,.08)", fill: true, tension: 0.38, pointRadius: 3 },
-                      { label: "Tasks", data: data?.generationTrend?.map((point) => point.tasks) || [], borderColor: "#21a77a", backgroundColor: "transparent", tension: 0.38, pointRadius: 3 },
+                      {
+                        label: "Images",
+                        data: data?.generationTrend?.map((point) => point.images) || [],
+                        borderColor: "#18181b",
+                        backgroundColor: "rgba(24,24,27,0.06)",
+                        fill: true,
+                        tension: 0.32,
+                        pointRadius: 3,
+                        borderWidth: 2,
+                      },
+                      {
+                        label: "Tasks",
+                        data: data?.generationTrend?.map((point) => point.tasks) || [],
+                        borderColor: "#0f766e",
+                        backgroundColor: "transparent",
+                        tension: 0.32,
+                        pointRadius: 3,
+                        borderWidth: 2,
+                      },
                     ],
                   }}
-                  options={{ ...chartOptions, plugins: { ...chartOptions.plugins, legend: { display: true, position: "bottom", labels: { usePointStyle: true, boxWidth: 7, color: "#777f91", font: { size: 10 } } } } }}
+                  options={{
+                    ...chartOptions,
+                    plugins: {
+                      ...chartOptions.plugins,
+                      legend: { display: true, position: "bottom", labels: { usePointStyle: true, boxWidth: 7, color: "#52525b", font: { size: 11 } } },
+                    },
+                  }}
                 />
               </div>
             </Panel>
-            <Panel title="Task-category accuracy" subtitle="Average model performance by question type" className="chart-panel">
+
+            <Panel title="Accuracy by category" subtitle="Average score across visual task types" className="chart-panel">
               <div className="chart-wrap">
                 <Bar
                   data={{
                     labels: data?.categoryPerformance?.map((point) => point.label) || [],
-                    datasets: [{ data: data?.categoryPerformance?.map((point) => point.accuracy) || [], backgroundColor: ["#7a70e8", "#a49df0", "#34ae87", "#f0b858", "#5f9ae5"], borderRadius: 5, maxBarThickness: 28 }],
+                    datasets: [{
+                      data: data?.categoryPerformance?.map((point) => point.accuracy) || [],
+                      backgroundColor: ["#18181b", "#3f3f46", "#0f766e", "#2563eb", "#b45309"],
+                      borderRadius: 5,
+                      maxBarThickness: 24,
+                    }],
                   }}
-                  options={{ ...chartOptions, indexAxis: "y", scales: { x: { ...chartOptions.scales.x, max: 100 }, y: { ...chartOptions.scales.y, grid: { display: false } } } }}
+                  options={{
+                    ...chartOptions,
+                    indexAxis: "y",
+                    scales: {
+                      x: { ...chartOptions.scales.x, max: 100, ticks: { ...chartOptions.scales.x.ticks, callback: (v) => `${v}%` } },
+                      y: { ...chartOptions.scales.y, grid: { display: false } },
+                    },
+                  }}
                 />
               </div>
             </Panel>
           </div>
+
           <Panel
             title="Recent activity"
-            subtitle="Latest updates from your visual workspace"
-            action={<Link className="text-link" to="/results">View results <Icon name="arrow" size={15} /></Link>}
+            subtitle="Latest generation, task, and evaluation events"
+            action={<Link className="text-link" to="/results">Full history <Icon name="arrow" size={14} /></Link>}
             className="activity-panel"
           >
             {data?.recentActivities?.length ? (
               <div className="activity-list">
                 {data.recentActivities.map((activity) => (
                   <div className="activity-row" key={activity.id}>
-                    <span className={`activity-icon activity-${activity.type}`}><Icon name={activity.type === "evaluation" ? "sparkles" : activity.type === "task" ? "task" : "image"} size={16} /></span>
-                    <div className="activity-copy"><strong>{activity.title}</strong><span>{activity.detail}</span></div>
+                    <span className={`activity-icon activity-${activity.type}`}>
+                      <Icon name={activity.type === "evaluation" ? "sparkles" : activity.type === "task" ? "task" : "image"} size={15} />
+                    </span>
+                    <div className="activity-copy">
+                      <strong>{activity.title}</strong>
+                      <span>{activity.detail}</span>
+                    </div>
                     <span className="activity-time">{formatDate(activity.createdAt)}</span>
                   </div>
                 ))}
               </div>
-            ) : <div className="table-empty">Your image, task, and evaluation activity will appear here.</div>}
+            ) : (
+              <div className="table-empty">Your image, task, and evaluation activity will appear here.</div>
+            )}
           </Panel>
         </>
       )}

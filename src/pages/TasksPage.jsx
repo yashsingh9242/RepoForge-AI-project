@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { api, getErrorMessage, getItems } from "../api/client";
+import { Link } from "react-router-dom";
+import { api, getErrorMessage, getItems, isDemoMode } from "../api/client";
 import Icon from "../../components/Icon";
 import { Button, EmptyState, ErrorState, LoadingState, PageHeading, Panel, StatusBadge } from "../../components/UI";
 
@@ -78,45 +79,83 @@ export default function TasksPage() {
 
   return (
     <>
-      <PageHeading eyebrow="QUESTION WORKBENCH" title="Task generation" description="Turn images into visual questions with reference answers you can verify." />
+      <PageHeading
+        eyebrow="Task Builder"
+        title="Task generation"
+        description="Turn visual assets into structured questions with verifiable reference answers."
+      />
       {error && <ErrorState message={error} onRetry={!tasks.length ? load : undefined} />}
       {loading ? <LoadingState label="Loading images and task collections…" /> : (
         <>
-          <Panel title="Build visual questions" subtitle="Select the source content and question categories" className="task-builder-panel">
+          <Panel title="Build visual questions" subtitle="Select source content and question categories" className="task-builder-panel">
             <form onSubmit={generate}>
               <div className="source-switch" role="group" aria-label="Task source">
-                <button type="button" className={sourceType === "dataset" ? "source-switch-active" : ""} onClick={() => { setSourceType("dataset"); setSourceId(String(datasets[0]?.id || "")); }}><Icon name="dataset" size={16} /> Dataset</button>
-                <button type="button" className={sourceType === "image" ? "source-switch-active" : ""} onClick={() => { setSourceType("image"); setSourceId(String(images[0]?.id || "")); }}><Icon name="image" size={16} /> Single image</button>
+                <button
+                  type="button"
+                  className={sourceType === "dataset" ? "source-switch-active" : ""}
+                  onClick={() => { setSourceType("dataset"); setSourceId(String(datasets[0]?.id || "")); }}
+                >
+                  <Icon name="dataset" size={15} /> Dataset
+                </button>
+                <button
+                  type="button"
+                  className={sourceType === "image" ? "source-switch-active" : ""}
+                  onClick={() => { setSourceType("image"); setSourceId(String(images[0]?.id || "")); }}
+                >
+                  <Icon name="image" size={15} /> Single image
+                </button>
               </div>
               <div className="task-source-field">
-                <label className="field-label" htmlFor="task-source">{sourceType === "dataset" ? "IMAGE DATASET" : "SOURCE IMAGE"}</label>
-                <select id="task-source" className="select-control" value={sourceId} onChange={(event) => setSourceId(event.target.value)} disabled={sourceType === "dataset" ? !datasets.length : !images.length}>
-                  {(sourceType === "dataset" ? datasets : images).map((item) => <option key={item.id} value={item.id}>{item.name || item.prompt}</option>)}
+                <label className="field-label" htmlFor="task-source">{sourceType === "dataset" ? "Image dataset" : "Source image"}</label>
+                <select
+                  id="task-source"
+                  className="select-control"
+                  value={sourceId}
+                  onChange={(event) => setSourceId(event.target.value)}
+                  disabled={sourceType === "dataset" ? !datasets.length : !images.length}
+                >
+                  {(sourceType === "dataset" ? datasets : images).map((item) => (
+                    <option key={item.id} value={item.id}>{item.name || item.prompt}</option>
+                  ))}
                 </select>
                 {!datasets.length && sourceType === "dataset" && <p className="field-hint">Create or connect a dataset before generating tasks.</p>}
                 {!images.length && sourceType === "image" && <p className="field-hint">Generate images before creating tasks.</p>}
               </div>
-              <span className="field-label task-types-label">TASK TYPES</span>
+
+              <span className="field-label task-types-label">Task types</span>
               <div className="task-type-options">
                 {taskTypes.map((type) => (
                   <label className={`task-type-option ${selectedTypes.includes(type) ? "task-type-selected" : ""}`} key={type}>
                     <input type="checkbox" checked={selectedTypes.includes(type)} onChange={() => toggleType(type)} />
-                    <span className="task-type-check"><Icon name="check" size={12} /></span>
+                    <span className="task-type-check"><Icon name="check" size={11} /></span>
                     <span>{type}</span>
                   </label>
                 ))}
               </div>
+
               <div className="task-builder-actions">
-                <p className="field-hint">Questions and reference answers are mock-generated until connected to your backend.</p>
-                <Button type="submit" disabled={generating || !(sourceType === "dataset" ? datasets.length : images.length)}>{generating ? <><span className="spinner spinner-small" /> Generating…</> : <><Icon name="sparkles" size={16} /> Generate questions</>}</Button>
+                <p className="field-hint">
+                  {isDemoMode
+                    ? "Questions and reference answers are mock-generated in demo mode."
+                    : "Ground-truth answers are derived from scene metadata."}
+                </p>
+                <Button type="submit" disabled={generating || !(sourceType === "dataset" ? datasets.length : images.length)}>
+                  {generating ? <><span className="spinner spinner-small" /> Generating…</> : <><Icon name="sparkles" size={15} /> Generate questions</>}
+                </Button>
               </div>
               {notice && <p className="success-message" role="status"><Icon name="check" size={15} />{notice}</p>}
             </form>
           </Panel>
+
           <Panel
             title="Visual tasks"
             subtitle={`${filteredTasks.length} question${filteredTasks.length === 1 ? "" : "s"} with reference answers`}
-            action={<label className="search-field"><Icon name="search" size={16} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search tasks" aria-label="Search visual tasks" /></label>}
+            action={
+              <label className="search-field">
+                <Icon name="search" size={15} />
+                <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search tasks…" aria-label="Search visual tasks" />
+              </label>
+            }
             className="visual-tasks-panel"
           >
             {filteredTasks.length ? (
@@ -126,12 +165,29 @@ export default function TasksPage() {
                   return (
                     <article className="visual-task-row" key={task.id}>
                       {image && <img className="visual-task-thumb" src={image.url} alt={image.name || "Task source"} loading="lazy" />}
-                      <div className="visual-task-copy"><div className="visual-task-heading"><span className="task-type-tag">{task.type}</span><StatusBadge status={task.status || "ready"} /></div><strong>{task.question}</strong><p><span>Reference answer</span>{task.answer}</p></div>
+                      <div className="visual-task-copy">
+                        <div className="visual-task-heading">
+                          <span className="task-type-tag">{task.type}</span>
+                          <StatusBadge status={task.status || "ready"} />
+                        </div>
+                        <Link to={`/tasks/${encodeURIComponent(task.id)}`} className="visual-task-title-link">
+                          {task.question}
+                        </Link>
+                        <p>
+                          <span>Reference answer</span>
+                          <code className="visual-task-answer">{task.answer}</code>
+                        </p>
+                      </div>
                     </article>
                   );
                 })}
               </div>
-            ) : <EmptyState title={tasks.length ? "No tasks match your search" : "No visual tasks yet"} description={tasks.length ? "Try another question or category." : "Choose images and task types above to generate your first questions."} />}
+            ) : (
+              <EmptyState
+                title={tasks.length ? "No tasks match your search" : "No visual tasks yet"}
+                description={tasks.length ? "Try another question or category." : "Choose images and task types above to generate your first questions."}
+              />
+            )}
           </Panel>
         </>
       )}
