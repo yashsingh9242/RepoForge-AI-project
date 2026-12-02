@@ -1,6 +1,13 @@
+<<<<<<< HEAD
 node_modules/
 dist/
 .env
 .env.local
 .env.*.local
+=======
+__pycache__/
+*.py[cod]
+.env
+.venv/
+>>>>>>> 7854532d730c47e697e1baa30ab067baa5b01d22
 .DS_Store
